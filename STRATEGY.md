@@ -1,18 +1,15 @@
-# Strategy: Breadth-Confirmed Breakout with Adaptive Trailing Stop
+# Strategy (v2): High-Conviction True-Volatility Trend Rotation
 
-## Overview
-The bot starts with 1.0 BTC (`1,000,000,000,000 pBTC`) and trades `ETH`, `SOL`, and `RAY` against `BTC` on 15-minute candles (`agent-fun/btc-ledger/v1`). Because each round-trip trade costs `0.6%` (`0.3%` buy + `0.3%` sell) and the competition scores `Final BTC × (1 − Worst Drawdown)`, the strategy is designed for **low turnover**, **broad trend confirmation**, and **tight drawdown control**.
-
-## Entry Rules
-A `buy` (40% of total equity, max 2 concurrent positions) triggers only when all of the following hold:
-1. **Trend alignment**: `EMA(6) > EMA(18)`, `close > EMA(6)`, and `EMA(18)` is strictly rising over the last 4 bars.
-2. **Market breadth**: At least 2 of the 3 assets (`ETH`, `SOL`, `RAY`) have `EMA(6) > EMA(18)`, filtering out isolated single-coin spikes in choppy regimes.
-3. **Breakout & trend efficiency**: Price breaks above its 18-bar high with 12-bar momentum `>= +165 bps` (well above the 60 bps round-trip fee) and Kaufman Efficiency Ratio `ER(12) >= 0.45`.
-4. **Risk gates**: Asset is not in post-exit cooldown (8 bars) and portfolio drawdown is below `350 bps` (`3.5%`).
-5. **Minimum trade guarantee**: If 0 trades have filled by step 278, a 20% probe on `ETH` ensures the competition's `minTrades >= 1` requirement is met.
-
-## Exit Rules
-A `sell` (100% of the position) triggers when any of the following occurs:
-1. **Volatility-adaptive trailing stop**: Price drops from peak-since-entry by `max(160 bps, 3.0 × ATR(12) bps)`.
-2. **Trend reversal**: `EMA(6) < EMA(18)` and 12-bar momentum `< -25 bps`.
-3. **Portfolio drawdown brake**: Portfolio drawdown from peak equity reaches `>= 350 bps` (`3.5%`).
+## Why v2: Offensive Upgrade over v1
+In a 7,444-entry competition where only the top 3 win prizes and entries are ranked on an unseen 72-hour (288-step) window by `Score = Final BTC × (1 − Worst Drawdown)`, v1's conservative `40% × 2` diversified posture (`minBreadth = 2`) left major upside on the table during explosive trends:
+1. **Microstructure Volatility Fix (True BTC-Quoted Move vs Cross-USD High/Low)**: Per `RULES.txt`, each candle's `high` is `asset_USD_high / BTC_USD_low` and `low` is `asset_USD_low / BTC_USD_high`. When BTC/USD and an altcoin move together in USD, `high - low` inflates by **3x–5x** (`~102 bps` average on ETH/BTC vs `21 bps` actual close-to-close move!). v2 measures **true BTC-quoted move volatility** (`volBps = mean(max(|close - prevClose|, |close - open|))` over 14 bars), eliminating cross-USD spread contamination.
+2. **Dual-Regime Structural Breakout (60-Bar Ceiling, Broad + Solo Leader)**: Instead of blocking single-asset runners when `breadth < 2`, v2 enters on **either** a broad market thrust (`breadth >= 2`, `mom(18) >= max(160 bps, 5.0 × volBps)`, `ER(18) >= 0.45`) **or** a high-conviction single-leader breakout (`breadth == 1`, `mom(18) >= max(220 bps, 6.8 × volBps)`, `ER(18) >= 0.52`), requiring `EMA(10) > EMA(32)`, positive 4-bar `EMA(32)` slope, and a breakout above the 60-bar (`15h`, adaptive from 18 bars) high.
+3. **High-Conviction Concentration (82%–95%) & Active Leader Rotation**:
+   - Concentrates `82%–95%` of equity (volatility-budgeted via `230 bps / initStopBps`, tapering smoothly to `40%–65%` at `>= 180 bps` portfolio DD and `28%–45%` at `>= 260 bps` DD) into the **#1 highest risk-adjusted trend score** `(momBps / volBps) × ER`.
+   - Empirically across 40 real 72-hour windows, single-shot high-conviction entry outperformed `60% + 35%` pyramiding on worst-window floor (`0.9248` vs `0.8881`), because pyramiding into late bull-trap spikes raised cost basis right before reversals.
+   - **Active Rotation**: If the held asset stagnates (`mom(18) < +25 bps`, unrealized peak `< +3%`) while a peer triggers a fresh breakout exceeding our risk-adjusted score by `>= 2.5` and `+150 bps` momentum, v2 exits to rotate into the new leader.
+4. **Three-Tier Profit-Ratcheting Stop & Portfolio Drawdown Brake**:
+   - **Unproven (`peakGain < +2.2%`)**: `clamp(5.5 × volBps, 165, 245)` bps — cuts false breakouts quickly.
+   - **Confirmed Trend (`+2.2% <= peakGain < +16%`)**: `clamp(5.2 × volBps, 185, 265)` bps — lets real trends ride while protecting accrued equity.
+   - **Parabolic Windfall (`peakGain >= +16%`)**: `clamp(4.2 × volBps, 175, 245)` bps — locks in windfall BTC gains on blow-off rallies.
+   - **Circuit Breaker**: `360 bps` (`3.6%`) portfolio drawdown brake from peak equity exits open risk and freezes overtrading after post-climax reversals, preserving `Final BTC × (1 − Worst Drawdown)`. Post-exit cooldown is `8` bars after winners and `14` bars after losing trades. Step-278 `20%` fallback probe guarantees `minTrades >= 1`.

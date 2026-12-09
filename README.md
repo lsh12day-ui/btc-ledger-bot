@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/lsh12day-ui/btc-ledger-bot/rank.svg)](https://make.fun/bounty/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
 [![reward](https://make.fun/badge/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4/lsh12day-ui/btc-ledger-bot/reward.svg)](https://make.fun/bounty/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4?utm_source=github&utm_medium=readme&utm_campaign=u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4)
 
-Low-turnover breadth-confirmed breakout and ATR-adaptive trailing-stop bot trading ETH, SOL, and RAY against BTC to maximize Final BTC × (1 − Worst Drawdown).
+High-conviction true-volatility trend rotation bot (82%–95% single-leader concentration with 3-tier profit-ratcheting trailing stops and 3.6% drawdown circuit breaker) trading ETH, SOL, and RAY against BTC to maximize Final BTC × (1 − Worst Drawdown).
 
 ## Run it
 
